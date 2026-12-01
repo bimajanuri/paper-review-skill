@@ -37,9 +37,11 @@ host supports natural-language skill activation.
 
 | Mode | Use when | Sources |
 |---|---|---|
-| **Search** | The user provides a topic, keywords, and optional target count | OpenAlex, Semantic Scholar, arXiv, Crossref, DOI, publishers, and web tools |
+| **Search** | The user provides a topic, keywords, and optional target count | **Paper Search MCP** (`openags/paper-search-mcp`: `search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_arxiv`, `search_pubmed`, `search_europepmc`, `search_doaj`, `search_core`, `search_dblp`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback`, `extract_sections`) |
 | **Folder** | The user provides a folder of papers | Local PDF or LaTeX files |
-| **Hybrid** | The user requests both | Merge search and local results, then deduplicate |
+| **Hybrid** | The user requests both | Merge Paper Search MCP and local results, then deduplicate |
+
+> **Requirement (Search & Hybrid modes):** Install and configure **Paper Search MCP** ([`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp)) in your MCP host before running online literature acquisition. See `README.md` for installation steps.
 
 ## Pipeline & workflow checklist
 
@@ -76,7 +78,11 @@ last five years, English papers, and Markdown output unless the user specifies o
 ### Search mode
 
 1. Decompose the topic into 3–5 concepts and create 8–15 query combinations.
-2. Search OpenAlex first, then use Semantic Scholar, arXiv, Crossref, publishers, or web tools as needed.
+2. Acquire candidates via **Paper Search MCP** (`paper-search`):
+   - Start with `search_papers` for concurrent multi-source search and deduplication, or call targeted connectors (`search_openalex`, `search_semantic`, `search_crossref`, `search_pubmed`, `search_europepmc`, `search_arxiv`, `search_doaj`, `search_core`, `search_dblp`, `search_openreview`) as needed.
+   - Verify DOIs and bibliographic metadata using `get_crossref_paper_by_doi` (and `search_unpaywall` when configured).
+   - Use `get_referenced_papers` (backward) and `get_citing_papers` (forward) for citation snowballing when candidate counts are low.
+   - Retrieve open-access full text when needed via `download_with_fallback` and `extract_sections` (or source-specific `read_*_paper` tools).
 3. Collect approximately 1.5 times the target count as candidates.
 4. Score title/abstract relevance from 0–10 and retain candidates scoring at least 7 until the target is met.
 5. Record DOI, title, abstract, authors, year, journal, publisher, URL, query, source, and search date.

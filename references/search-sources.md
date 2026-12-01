@@ -15,33 +15,33 @@ Sebelum mencari (selain Step 0 di SKILL.md), pastikan parameter berikut sudah je
 | Rentang tahun | bebas | 5 tahun terakhir |
 | Jumlah target | bebas | 10–15 (search), seluruh file (folder) |
 | Bahasa paper | Indonesia / Inggris / semua | Inggris |
-| Sumber | OpenAlex / Semantic Scholar / arXiv / semua | Semua (OpenAlex dulu) |
+| Sumber | Paper Search MCP (`search_papers` / `search_openalex` / `search_semantic` / `search_crossref` / `search_arxiv` / `search_pubmed` / dll.) | Semua melalui Paper Search MCP (`search_papers` + `search_openalex` dulu) |
 | Jenis dokumen | artikel riset / review / semua | Artikel riset + review |
 | Folder target | wajib (untuk Folder/Hybrid) | — |
 
-## 2. Prioritas Sumber (Tanpa API Key)
+## 2. Mesin Pencarian Utama: Paper Search MCP (Wajib untuk Mode Search & Hybrid)
 
-1. **OpenAlex API** (gratis, paling lengkap, mencakup jurnal terindeks Scopus)
-   ```
-   GET https://api.openalex.org/works?search=KATA+KUNCI&filter=from_publication_date:YYYY-MM-DD,type:article|review
-   ```
-   - Tambahkan `&mailto=email@example.com` untuk polite pool (rate limit lebih tinggi).
-   - Response mencakup `doi`, `title`, `authorships`, `publication_date`, `biblio`, dan
-     `primary_location.source` (nama jurnal + issn).
-2. **Semantic Scholar API** (gratis)
-   ```
-   GET https://api.semanticscholar.org/graph/v1/paper/search?query=KATA+KUNCI&fields=title,authors,year,externalIds,abstract,venue&limit=20
-   ```
-   - Kaya data abstract (untuk kolom Purpose/Method ringkas).
-3. **arXiv API** (preprint CS/fisika) — opsional; beri label `non-Scopus` / UNVERIFIED untuk quartile
-   ```
-   GET http://export.arxiv.org/api/query?search_query=all:KATA+KUNCI&max_results=20
-   ```
-4. **Web search / fetch tools** di lingkungan agent (websearch/webfetch) — gunakan untuk menambah
-   kombinasi keyword, mengambil metadata dari DOI, memverifikasi quartile, atau mengambil halaman jurnal.
+Skill ini menggunakan **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** sebagai antarmuka utama pencarian literatur online, verifikasi DOI, snowballing sitasi, dan pengambilan full text open-access. Pastikan server MCP `paper-search` sudah terpasang dan aktif di host AI Anda (lihat bagian *Installation* di `README.md`).
 
-Catatan: bila agent lingkungan punya tools web, gunakan tools tersebut; API di atas sebagai sumber
-kandidat DOI/referensi yang kemudian **diverifikasi**.
+### Tool Paper Search MCP yang Digunakan
+
+1. **Pencarian Multi-Sumber Terpadu (Prioritas Utama)**
+   - `search_papers(query, ...)` — pencarian konkuren lintas sumber akademik dengan deduplikasi otomatis.
+2. **Konektor Spesifik Sumber** (gunakan bila butuh kontrol sumber/filter lebih ketat):
+   - **Metadata & jurnal terindeks Scopus**: `search_openalex`, `search_crossref`, `search_semantic`, `search_doaj`, `search_dblp`, `search_acm`.
+   - **Biomedis & ilmu hayati**: `search_pubmed`, `search_europepmc`, `search_pmc`, `search_biorxiv`, `search_medrxiv`.
+   - **Preprint & repositori open-access**: `search_arxiv`, `search_core`, `search_openaire`, `search_zenodo`, `search_hal`, `search_openreview`, `search_iacr`, `search_ssrn`. *(Untuk preprint seperti arXiv/bioRxiv, beri label `non-Scopus` / `UNVERIFIED` pada quartile.)*
+3. **Verifikasi DOI & Metadata Bibliografi**
+   - `get_crossref_paper_by_doi(doi)` — memverifikasi eksistensi DOI, judul, penulis, jurnal, volume, issue, halaman, dan penerbit secara langsung dari Crossref.
+   - `search_unpaywall` — cek status open-access berbasis DOI (jika `PAPER_SEARCH_MCP_UNPAYWALL_EMAIL` dikonfigurasi).
+4. **Snowballing Sitasi (Round 2)**
+   - `get_referenced_papers` — **backward snowballing** (menelusuri referensi yang dikutip oleh paper kunci).
+   - `get_citing_papers` — **forward snowballing** (menelusuri paper terbaru yang mensitasi paper kunci).
+5. **Pengambilan & Ekstraksi Full Text (Opsional untuk Ekstraksi Mendalam)**
+   - `download_with_fallback` — mengunduh PDF open-access dengan rantai fallback otomatis (sumber asli → OpenAIRE/CORE/Europe PMC/PMC → Unpaywall).
+   - `extract_sections` atau `read_*_paper` (`read_arxiv_paper`, `read_semantic_paper`, `read_pubmed_paper`, `read_openalex_paper`, dll.) — membaca isi paper untuk mengisi kolom metode, hasil, limitasi, dan future work dengan penanda provenance full-text (`[M-n]`, `[R-n]`, `[L-n]`, `[F-n]`).
+
+> **Fallback non-MCP**: Hanya jika host benar-benar tidak mendukung MCP (mis. antarmuka web murni), gunakan web search/fetch ke OpenAlex/Crossref/Semantic Scholar dan tandai secara eksplisit bahwa pencarian dilakukan tanpa Paper Search MCP.
 
 ## 3. Strategi Pencarian Multi-Tahap
 
@@ -56,14 +56,13 @@ kandidat DOI/referensi yang kemudian **diverifikasi**.
    - "media multitasking" AND "grade point average"
    - sinonim: "digital distraction", "technology use"
    ```
-3. Cari tiap kombinasi di OpenAlex / Semantic Scholar.
+3. Jalankan setiap kombinasi menggunakan `search_papers` (atau `search_openalex` + `search_semantic` + `search_crossref`) di Paper Search MCP.
 4. Kumpulkan kandidat hingga ≥ 1.5× jumlah target (30–50 kandidat untuk target besar).
 5. Skor relevansi 0–10 dari judul + abstract; pertahankan yang ≥ 7/10.
 
 ### Round 2 — Snowballing (bila jumlah kurang)
-- **Backward**: telusuri referensi yang dikutip di dalam paper kunci → verifikasi DOI → tambahkan.
-- **Forward**: paper yang mensitasi paper kunci → `filter=cites:<openalex_id>` di OpenAlex,
-  atau daftar "cited by" Semantic Scholar.
+- **Backward**: panggil `get_referenced_papers` pada paper kunci → verifikasi DOI via `get_crossref_paper_by_doi` → tambahkan.
+- **Forward**: panggil `get_citing_papers` pada paper kunci untuk menemukan paper terbaru yang mensitasinya.
 - Kumpulkan **5–15 paper tambahan** dari jaringan sitasi.
 
 ### Round 3 — Literatur Klasik / Fondasi (opsional)
@@ -125,7 +124,7 @@ Dari X kandidat:
 
 ## 6. Anti-Hallucination (Wajib)
 
-1. Setiap DOI wajib diverifikasi dapat di-resolve (`https://doi.org/<doi>`). Gagal → `UNVERIFIED`.
+1. Setiap DOI wajib diverifikasi melalui `get_crossref_paper_by_doi` di Paper Search MCP (atau dapat di-resolve di `https://doi.org/<doi>`). Gagal → `UNVERIFIED`.
 2. Referensi yang disebut tanpa bukti DOI/keberadaan → JANGAN masuk tabel; beri tahu user.
 3. Jangan menebak nama jurnal, volume, halaman, atau tahun.
 4. Metadata tidak lengkap → isi kolom yang kurang dengan `—`; quartile tak terverifikasi → `UNVERIFIED`.

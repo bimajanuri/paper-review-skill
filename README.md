@@ -11,7 +11,7 @@ BibTeX, EndNote XML, and RIS outputs from the same records.
 - Twelve default extraction columns, plus any custom columns the user needs.
 - Source markers such as `[AB]`, `[M-2]`, and `[R-1]` so each factual extraction can be traced back
   to the paper.
-- OpenAlex, Semantic Scholar, arXiv, Crossref, DOI, publisher, and web-source workflows.
+- Multi-source academic search, DOI verification, citation snowballing, and OA full-text retrieval powered by **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (OpenAlex, Semantic Scholar, Crossref, arXiv, PubMed, Europe PMC, DOAJ, CORE, dblp, Zenodo, HAL, OpenReview, etc.).
 - Scopus quartile tagging and multi-round search, including backward/forward snowballing.
 - PDF extraction through `scripts/extract_text.sh` and direct LaTeX reading.
 - Anti-fabrication rules using `—`, `(summarized)`, and `UNVERIFIED` status markers.
@@ -35,8 +35,10 @@ statistics are useful supporting material, but they never replace the table.
 
 Paper Review follows the folder-based Agent Skills convention. The host must be able to discover a
 directory containing `SKILL.md` and read its `references/`, `protocols/`, `templates/`, and
-`scripts/` files. No API key, database, background service, or operating-system-specific runtime
-is required. Install the complete directory so every referenced module remains available.
+`scripts/` files. Install the complete directory so every referenced module remains available.
+
+- **Online `Search` and `Hybrid` modes require [Paper Search MCP](https://github.com/openags/paper-search-mcp)** installed and registered in your MCP host.
+- **Offline `Folder` mode** works without MCP or external APIs using local `.pdf` and `.tex` files.
 
 | Host | Project path | Global path | Activation and verification |
 |---|---|---|---|
@@ -53,15 +55,36 @@ ChatGPT Skills availability and upload permissions depend on the account, worksp
 surface. If a host does not support folder-based Skills, use its documented import or project-file
 mechanism and provide `SKILL.md` together with every referenced module.
 
+### Required prerequisite (for Search & Hybrid modes)
+
+- **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search-mcp`) — required for online paper search (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_pubmed`, `search_arxiv`, etc.), DOI verification (`get_crossref_paper_by_doi`), citation snowballing (`get_referenced_papers` / `get_citing_papers`), and OA full-text retrieval (`download_with_fallback`, `extract_sections`).
+  - Requires **Python 3.10+** and [`uv`](https://docs.astral.sh/uv/getting-started/installation/).
+  - Install persistently via `uv`:
+    ```bash
+    uv tool install --python 3.12 git+https://github.com/openags/paper-search-mcp.git
+    ```
+  - Register `paper-search` in your MCP client config (e.g., `~/.gemini/config/mcp_config.json` for Antigravity, `~/.claude.json` for Claude Code, or your host's MCP config):
+    ```json
+    {
+      "mcpServers": {
+        "paper-search": {
+          "command": "/Users/<your-user>/.local/bin/paper-search-mcp"
+        }
+      }
+    }
+    ```
+  - *(Optional)* Add free API keys (e.g., `PAPER_SEARCH_MCP_UNPAYWALL_EMAIL`, `PAPER_SEARCH_MCP_OPENALEX_API_KEY`, `PAPER_SEARCH_MCP_SEMANTIC_SCHOLAR_API_KEY`, `PAPER_SEARCH_MCP_CORE_API_KEY`) in `~/.config/paper-search-mcp/.env` for higher rate limits and Unpaywall lookup.
+
 ### Optional prerequisites
 
 - **Poppler** (`pdftotext`) for PDF extraction: `brew install poppler` on macOS.
 - **Python 3** for the export script.
 - **openpyxl** for XLSX output: `python3 -m pip install openpyxl`.
-- **Web access** for live metadata, DOI, publisher, and quartile verification.
 - **Zotero, EndNote, or Mendeley** for importing generated bibliography files.
 
 ## Installation
+
+> **Step 0 — Install Paper Search MCP (Required for Search & Hybrid modes):** Before or right after installing this skill, install and register [`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp) in your MCP host (see [Required prerequisite](#required-prerequisite-for-search--hybrid-modes) above), then reload your host so the `paper-search` MCP tools are active.
 
 Use the repository directory as the source path in the commands below.
 
