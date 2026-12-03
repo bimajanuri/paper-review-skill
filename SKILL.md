@@ -43,9 +43,10 @@ host supports natural-language skill activation.
 
 > **CLI-Only & Mandatory MCP Prerequisites:** This skill is designed **exclusively for AI Agent CLI hosts** (e.g., Claude Code, Antigravity CLI, Gemini CLI, OpenCode, Codex CLI, GitHub Copilot CLI) that support local stdio MCP servers. Web, mobile, and desktop chat apps (such as Gemini Apps, ChatGPT web/app, or Claude.ai) are **not supported** because they cannot run local MCP servers.
 >
-> Before using this skill, install and configure **both** required MCP servers in your CLI host (see `README.md`):
+> Before using this skill, install **Zotero Desktop** and configure **all three** required MCP servers in your CLI host (see `README.md`):
 > 1. **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search`) — online search, DOI verification, citation snowballing, and OA retrieval.
-> 2. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — native local PDF/document-to-Markdown conversion (`outline`, `read`, `search`, `inspect`) with two-column reading order, table recovery, and page anchors.
+> 2. **[Zotero](https://www.zotero.org/) + [Zotero MCP](https://pypi.org/project/zotero-mcp-server/)** (`zotero`) — local reference library, collections, PDF attachment storage, citation keys, and bibliography management (`ZOTERO_LOCAL=true`).
+> 3. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — native local PDF/document-to-Markdown conversion (`outline`, `read`, `search`, `inspect`) with two-column reading order, table recovery, and page anchors.
 
 ## Pipeline & workflow checklist
 
