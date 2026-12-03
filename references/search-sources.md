@@ -37,11 +37,12 @@ Skill ini menggunakan **[Paper Search MCP](https://github.com/openags/paper-sear
 4. **Snowballing Sitasi (Round 2)**
    - `get_referenced_papers` — **backward snowballing** (menelusuri referensi yang dikutip oleh paper kunci).
    - `get_citing_papers` — **forward snowballing** (menelusuri paper terbaru yang mensitasi paper kunci).
-5. **Pengambilan & Ekstraksi Full Text (via Paper Search MCP + AnyMD MCP)**
+5. **Pengambilan Full Text & Kunci Referensi di Zotero (Paper Search MCP → Zotero MCP → AnyMD MCP)**
    - `download_with_fallback` — mengunduh PDF open-access dengan rantai fallback otomatis (sumber asli → OpenAIRE/CORE/Europe PMC/PMC → Unpaywall).
-   - Baca PDF hasil unduhan menggunakan **AnyMD MCP** (`anymd:outline` + `anymd:read` dengan penanda `<!-- page N -->`) untuk ekstraksi full-text yang rapi (2 kolom & tabel utuh), atau gunakan `extract_sections` / `read_*_paper` bila perlu.
+   - Simpan kandidat yang lolos skrining + lampiran PDF lokalnya ke koleksi target di **Zotero MCP** (`zotero_add_item`, `zotero_attach_file`, `zotero_set_item_collections`) agar metadata & `Citation Key` (Better BibTeX) terkunci sebagai *single source of truth*.
+   - Baca PDF lokal (dari `zotero_get_attachment_path` atau hasil unduhan) menggunakan **AnyMD MCP** (`anymd:outline` + `anymd:read` dengan penanda `<!-- page N -->`) untuk ekstraksi full-text yang rapi (2 kolom & tabel utuh).
 
-> **Prasyarat CLI-Only:** Skill ini hanya berjalan pada host **AI Agent CLI** yang mendukung MCP lokal (`paper-search` dan `anymd`). Aplikasi web/chat tanpa dukungan MCP lokal tidak didukung.
+> **Prasyarat CLI-Only:** Skill ini hanya berjalan pada host **AI Agent CLI** yang mendukung MCP lokal (`paper-search`, `zotero`, dan `anymd`). Aplikasi web/chat tanpa dukungan MCP lokal tidak didukung.
 
 ## 3. Strategi Pencarian Multi-Tahap
 

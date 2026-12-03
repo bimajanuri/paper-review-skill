@@ -13,11 +13,16 @@ Panduan untuk **Mode B (Folder)** dan bagian ekstraksi isi tabel.
 
 Menemukan file: gunakan glob (`**/*.pdf`, `**/*.tex`) mulai dari folder yang ditunjuk user, termasuk subfolder.
 
-## 2. Ekstraksi Teks PDF
+## 2. Ekstraksi Teks PDF (Zotero MCP + AnyMD MCP)
+
+### Sumber dari Koleksi Zotero (Disarankan)
+- Panggil `zotero_get_collections` → `zotero_get_collection_items` dengan **`detail="summary"`** (hemat token) untuk melihat daftar paper.
+- Untuk item terpilih, ambil metadata (`zotero_get_item_metadata`), path PDF lokal (`zotero_get_attachment_path`), dan anotasi/catatan bila ada (`zotero_get_annotations` / `zotero_get_notes`).
+- **Verifikasi silang halaman 1:** baca `pages: "1"` via `anymd:read` lalu cocokkan `Authors`, `Year`, `Journal/Venue`, dan `DOI` terhadap metadata Zotero (koreksi bila Zotero menyimpan metadata pracetak atau tahun keliru).
 
 ### Utama: AnyMD MCP (`anymd`) — disarankan bila tersedia
-- Gunakan tool MCP **`anymd`** langsung ke path file PDF lokal (menjaga urutan baca 2 kolom, tabel, serta penanda `<!-- page N -->`):
-  - `outline`: petakan struktur heading/bagian paper terlebih dulu (hemat token untuk paper panjang).
+- Gunakan tool MCP **`anymd`** langsung ke path file PDF lokal (dari `zotero_get_attachment_path` atau folder lokal; menjaga urutan baca 2 kolom, tabel, serta penanda `<!-- page N -->`):
+  - `outline`: petakan struktur heading/bagian paper terlebih dulu (hemat token untuk paper panjang >15 halaman).
   - `read`: baca isi PDF menjadi Markdown bersih (dukung `pages`, `max_tokens`, `cursor`).
   - `search`: cari istilah/variabel/teori lintas folder PDF sekaligus.
   - `inspect`: tangani halaman bergambar/scan (`render_page`, `ocr_pages`, `structure`).

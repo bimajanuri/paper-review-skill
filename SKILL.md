@@ -37,9 +37,9 @@ host supports natural-language skill activation.
 
 | Mode | Use when | Sources |
 |---|---|---|
-| **Search** | The user provides a topic, keywords, and optional target count | **Paper Search MCP** (`openags/paper-search-mcp`: `search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_arxiv`, `search_pubmed`, `search_europepmc`, `search_doaj`, `search_core`, `search_dblp`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback`, `extract_sections`) + **AnyMD MCP** (`SylphxAI/anymd`) for reading downloaded OA PDFs |
-| **Folder** | The user provides a folder of papers | Local PDF, Office, or LaTeX files read via **AnyMD MCP** (`outline`, `read`, `search`, `inspect`) |
-| **Hybrid** | The user requests both | Merge **Paper Search MCP** and local **AnyMD MCP** results, then deduplicate |
+| **Search** | The user provides a topic, keywords, and optional target count | **Paper Search MCP** (`search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_arxiv`, `search_pubmed`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback`) → lock screened items & PDFs in **Zotero MCP** (`zotero_add_item`, `zotero_attach_file`) → read PDFs via **AnyMD MCP** (`outline`, `read`, `search`, `inspect`) |
+| **Folder / Zotero** | The user provides a local folder or a Zotero collection | Local `.pdf`/Office/`.tex` files or **Zotero MCP** collection (`zotero_get_collection_items` with `detail="summary"`, `zotero_get_attachment_path`, `zotero_get_annotations`) read via **AnyMD MCP** (`outline`, `read`, `search`, `inspect`) |
+| **Hybrid** | The user requests both | Merge **Paper Search MCP**, **Zotero MCP**, and local **AnyMD MCP** results, then deduplicate by `Citation Key` → DOI → normalized title |
 
 > **CLI-Only & Mandatory MCP Prerequisites:** This skill is designed **exclusively for AI Agent CLI hosts** (e.g., Claude Code, Antigravity CLI, Gemini CLI, OpenCode, Codex CLI, GitHub Copilot CLI) that support local stdio MCP servers. Web, mobile, and desktop chat apps (such as Gemini Apps, ChatGPT web/app, or Claude.ai) are **not supported** because they cannot run local MCP servers.
 >
@@ -73,7 +73,7 @@ Confirm only the parameters that are not already clear:
 - journal-quality filter: Q1/Q2/Q3/Q4, peer-reviewed only, or no filter;
 - paper language and output language;
 - Markdown and requested export formats;
-- local folder path for Folder or Hybrid mode.
+- local folder path or Zotero collection name/key (for Folder/Zotero or Hybrid mode, and for saving Search results).
 
 Default to 10–15 papers for Search, all eligible files for Folder, the default matrix columns, the
 last five years, English papers, and Markdown output unless the user specifies otherwise.
@@ -90,19 +90,20 @@ last five years, English papers, and Markdown output unless the user specifies o
    - Retrieve open-access full text when needed via `download_with_fallback` and `extract_sections` (or source-specific `read_*_paper` tools).
 3. Collect approximately 1.5 times the target count as candidates.
 4. Score title/abstract relevance from 0–10 and retain candidates scoring at least 7 until the target is met.
-5. Record DOI, title, abstract, authors, year, journal, publisher, URL, query, source, and search date.
+5. Lock retained papers into **Zotero MCP** (`zotero_add_item`, `zotero_attach_file` for downloaded OA PDFs, organized in a target collection via `zotero_manage_collection` / `zotero_set_item_collections`) so Zotero (+ Better BibTeX) becomes the single source of truth for metadata and `Citation Key`.
+6. Record `citation_key`, `zotero_item_key`, DOI, title, abstract, authors, year, journal, publisher, URL, query, source, and search date.
 
-### Folder mode
+### Folder / Zotero mode
 
-1. Recursively scan the target folder for `.pdf` and `.tex` files.
-2. Read `.pdf` (and `.docx`/`.pptx`/`.xlsx`/`.epub`) files using **AnyMD MCP** (`anymd:outline` for structure, `anymd:read` with `pages`/`max_tokens`/`cursor` for clean Markdown with `<!-- page N -->` markers, `anymd:search` for cross-PDF lookup, and `anymd:inspect` for scanned/image pages). Read `.tex` files directly.
-3. Read the abstract, introduction, methods, results, discussion, limitations, conclusion, and future-work sections as available.
-4. If extraction is incomplete, use only the readable content and mark unavailable fields `—`.
+1. Either recursively scan the target local folder for `.pdf` and `.tex` files, or list items from the target Zotero collection via **Zotero MCP** (`zotero_get_collections` → `zotero_get_collection_items` with `detail="summary"` to save tokens, then `zotero_get_item_metadata` and `zotero_get_attachment_path` for selected items).
+2. Read `.pdf` (and `.docx`/`.pptx`/`.xlsx`/`.epub`) files using **AnyMD MCP** (`anymd:outline` for structure, `anymd:read` with `pages`/`max_tokens`/`cursor` for clean Markdown with `<!-- page N -->` markers, `anymd:search` for cross-PDF lookup, and `anymd:inspect` for scanned/image pages). Cross-check page 1 (`pages: "1"`) against Zotero metadata to catch preprint/year/venue discrepancies. Read `.tex` files directly.
+3. Optionally incorporate existing highlights/notes from Zotero via `zotero_get_annotations` / `zotero_get_notes` (always verifying against the PDF text).
+4. Read the abstract, introduction, methods, results, discussion, limitations, conclusion, and future-work sections as available.
+5. If extraction is incomplete, use only the readable content and mark unavailable fields `—`.
 
 ### Hybrid mode
 
-Merge search and local results. Prefer local full text over search metadata. Deduplicate by DOI; if
-no DOI exists, use a normalized title. Keep a record of removed duplicates.
+Merge **Paper Search MCP**, **Zotero MCP**, and local folder results. Prefer local full text (read via **AnyMD MCP**) over search metadata. Deduplicate by `Citation Key` (if locked in Zotero), then DOI, then normalized title. Keep a record of removed duplicates.
 
 ### Verification rules
 
@@ -154,10 +155,10 @@ never use inference to manufacture missing facts.
 
 ## Step 3 — Build and export
 
-1. Build `papers.json` as the master data source.
+1. Build `papers.json` as the master data source (preserving `citation_key` and `zotero_item_key` when locked in Zotero).
 2. Render `literature_table.md` with one row per paper.
 3. Add search metadata and the provenance legend above or below the table.
-4. Run the export script only after validating JSON:
+4. Run the export script only after validating JSON (and optionally export formatted references directly from Zotero via `zotero_export_bibliography`):
 
 ```bash
 python3 scripts/export_formats.py papers.json \
