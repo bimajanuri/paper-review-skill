@@ -37,11 +37,15 @@ host supports natural-language skill activation.
 
 | Mode | Use when | Sources |
 |---|---|---|
-| **Search** | The user provides a topic, keywords, and optional target count | **Paper Search MCP** (`openags/paper-search-mcp`: `search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_arxiv`, `search_pubmed`, `search_europepmc`, `search_doaj`, `search_core`, `search_dblp`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback`, `extract_sections`) |
-| **Folder** | The user provides a folder of papers | Local PDF or LaTeX files |
-| **Hybrid** | The user requests both | Merge Paper Search MCP and local results, then deduplicate |
+| **Search** | The user provides a topic, keywords, and optional target count | **Paper Search MCP** (`openags/paper-search-mcp`: `search_papers`, `search_openalex`, `search_semantic`, `search_crossref`, `search_arxiv`, `search_pubmed`, `search_europepmc`, `search_doaj`, `search_core`, `search_dblp`, `get_crossref_paper_by_doi`, `get_referenced_papers`, `get_citing_papers`, `download_with_fallback`, `extract_sections`) + **AnyMD MCP** (`SylphxAI/anymd`) for reading downloaded OA PDFs |
+| **Folder** | The user provides a folder of papers | Local PDF, Office, or LaTeX files read via **AnyMD MCP** (`outline`, `read`, `search`, `inspect`) |
+| **Hybrid** | The user requests both | Merge **Paper Search MCP** and local **AnyMD MCP** results, then deduplicate |
 
-> **Requirement (Search & Hybrid modes):** Install and configure **Paper Search MCP** ([`openags/paper-search-mcp`](https://github.com/openags/paper-search-mcp)) in your MCP host before running online literature acquisition. See `README.md` for installation steps.
+> **CLI-Only & Mandatory MCP Prerequisites:** This skill is designed **exclusively for AI Agent CLI hosts** (e.g., Claude Code, Antigravity CLI, Gemini CLI, OpenCode, Codex CLI, GitHub Copilot CLI) that support local stdio MCP servers. Web, mobile, and desktop chat apps (such as Gemini Apps, ChatGPT web/app, or Claude.ai) are **not supported** because they cannot run local MCP servers.
+>
+> Before using this skill, install and configure **both** required MCP servers in your CLI host (see `README.md`):
+> 1. **[Paper Search MCP](https://github.com/openags/paper-search-mcp)** (`paper-search`) — online search, DOI verification, citation snowballing, and OA retrieval.
+> 2. **[AnyMD MCP](https://github.com/SylphxAI/anymd)** (`anymd`) — native local PDF/document-to-Markdown conversion (`outline`, `read`, `search`, `inspect`) with two-column reading order, table recovery, and page anchors.
 
 ## Pipeline & workflow checklist
 
@@ -90,7 +94,7 @@ last five years, English papers, and Markdown output unless the user specifies o
 ### Folder mode
 
 1. Recursively scan the target folder for `.pdf` and `.tex` files.
-2. Read LaTeX directly. Extract PDF text with `scripts/extract_text.sh`, `pdftotext`, or an available PDF library.
+2. Read `.pdf` (and `.docx`/`.pptx`/`.xlsx`/`.epub`) files using **AnyMD MCP** (`anymd:outline` for structure, `anymd:read` with `pages`/`max_tokens`/`cursor` for clean Markdown with `<!-- page N -->` markers, `anymd:search` for cross-PDF lookup, and `anymd:inspect` for scanned/image pages). Read `.tex` files directly.
 3. Read the abstract, introduction, methods, results, discussion, limitations, conclusion, and future-work sections as available.
 4. If extraction is incomplete, use only the readable content and mark unavailable fields `—`.
 

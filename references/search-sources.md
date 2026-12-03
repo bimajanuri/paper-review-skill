@@ -37,11 +37,11 @@ Skill ini menggunakan **[Paper Search MCP](https://github.com/openags/paper-sear
 4. **Snowballing Sitasi (Round 2)**
    - `get_referenced_papers` — **backward snowballing** (menelusuri referensi yang dikutip oleh paper kunci).
    - `get_citing_papers` — **forward snowballing** (menelusuri paper terbaru yang mensitasi paper kunci).
-5. **Pengambilan & Ekstraksi Full Text (Opsional untuk Ekstraksi Mendalam)**
+5. **Pengambilan & Ekstraksi Full Text (via Paper Search MCP + AnyMD MCP)**
    - `download_with_fallback` — mengunduh PDF open-access dengan rantai fallback otomatis (sumber asli → OpenAIRE/CORE/Europe PMC/PMC → Unpaywall).
-   - `extract_sections` atau `read_*_paper` (`read_arxiv_paper`, `read_semantic_paper`, `read_pubmed_paper`, `read_openalex_paper`, dll.) — membaca isi paper untuk mengisi kolom metode, hasil, limitasi, dan future work dengan penanda provenance full-text (`[M-n]`, `[R-n]`, `[L-n]`, `[F-n]`).
+   - Baca PDF hasil unduhan menggunakan **AnyMD MCP** (`anymd:outline` + `anymd:read` dengan penanda `<!-- page N -->`) untuk ekstraksi full-text yang rapi (2 kolom & tabel utuh), atau gunakan `extract_sections` / `read_*_paper` bila perlu.
 
-> **Fallback non-MCP**: Hanya jika host benar-benar tidak mendukung MCP (mis. antarmuka web murni), gunakan web search/fetch ke OpenAlex/Crossref/Semantic Scholar dan tandai secara eksplisit bahwa pencarian dilakukan tanpa Paper Search MCP.
+> **Prasyarat CLI-Only:** Skill ini hanya berjalan pada host **AI Agent CLI** yang mendukung MCP lokal (`paper-search` dan `anymd`). Aplikasi web/chat tanpa dukungan MCP lokal tidak didukung.
 
 ## 3. Strategi Pencarian Multi-Tahap
 

@@ -15,11 +15,17 @@ Menemukan file: gunakan glob (`**/*.pdf`, `**/*.tex`) mulai dari folder yang dit
 
 ## 2. Ekstraksi Teks PDF
 
-### Cara cepat (tanpa script tambahan)
+### Utama: AnyMD MCP (`anymd`) — disarankan bila tersedia
+- Gunakan tool MCP **`anymd`** langsung ke path file PDF lokal (menjaga urutan baca 2 kolom, tabel, serta penanda `<!-- page N -->`):
+  - `outline`: petakan struktur heading/bagian paper terlebih dulu (hemat token untuk paper panjang).
+  - `read`: baca isi PDF menjadi Markdown bersih (dukung `pages`, `max_tokens`, `cursor`).
+  - `search`: cari istilah/variabel/teori lintas folder PDF sekaligus.
+  - `inspect`: tangani halaman bergambar/scan (`render_page`, `ocr_pages`, `structure`).
+
+### Fallback CLI / Script (bila `anymd` tidak tersedia)
 - **poppler-utils**: `pdftotext <file.pdf> -` → teks langsung ke stdout.
 - **pypdf / pdfplumber** bila tersedia: `python3 -c "import pypdf; ..."`.
-
-### Via script skill
+- **Via script skill**:
 ```
 scripts/extract_text.sh <folder-atau-file.pdf>
 ```
